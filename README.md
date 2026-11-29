@@ -418,7 +418,7 @@ Be careful not to delete `dosa.db` if it contains data that should be preserved.
 
 ## Author
 
-**Joao Victor Christiansen Kleber**  
+**Joao Victor**  
 IS601 — Web Systems Development  
 New Jersey Institute of Technology
 
