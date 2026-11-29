@@ -412,10 +412,6 @@ python create_db.py
 
 Be careful not to delete `dosa.db` if it contains data that should be preserved.
 
-## GitHub Repository
-
-<https://github.com/iukekitem/REST-API-backend-for-restaurant>
-
 ## Author
 
 **Joao Victor**  
