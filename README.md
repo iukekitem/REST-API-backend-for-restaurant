@@ -1,8 +1,8 @@
 # Dosa Restaurant REST API Backend
 
-A FastAPI and SQLite backend for managing restaurant customers, menu items, and orders. This project was developed as a final project for **IS601: Web Systems Development at the New Jersey Institute of Technology (NJIT)**.
+A FastAPI and SQLite REST API for managing a dosa restaurant's customers, menu items, and orders. This project was developed as a final project for **IS601: Web Systems Development at the New Jersey Institute of Technology (NJIT)**.
 
-The repository currently provides a FastAPI application scaffold, a SQLite database initialization script, and a large JSON dataset containing 10,000 example dosa orders.
+The implementation includes full SQLite-backed CRUD operations for customers and items, complete order creation and relationship management, Pydantic request schemas, HTTP 404 responses, and interactive Swagger/ReDoc API documentation. The project also includes a 10,000-order seed dataset for demonstration and testing.
 
 ## Project Overview
 
@@ -135,25 +135,98 @@ Each JSON order is structured similarly to:
 
 ## API Endpoints
 
-The current FastAPI application defines the following routes:
+### Customers
 
-| Method | Endpoint | Current Response |
+| Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/` | Returns `{"message":"Hello World"}` |
-| `GET` | `/customers` | Returns a placeholder customer-list message |
-| `GET` | `/customers/{customer_id}` | Accepts an integer customer ID and returns a placeholder message |
-| `GET` | `/items` | Returns a placeholder item-list message |
-| `GET` | `/items/{item_id}` | Accepts an integer item ID and returns a placeholder message |
-| `GET` | `/orders` | Returns a placeholder order-list message |
-| `GET` | `/orders/{order_id}` | Accepts an integer order ID and returns a placeholder message |
+| `GET` | `/customers` | List all customers |
+| `GET` | `/customers/{id}` | Retrieve one customer |
+| `POST` | `/customers` | Create a customer |
+| `PUT` | `/customers/{id}` | Update a customer |
+| `DELETE` | `/customers/{id}` | Delete a customer |
 
-Interactive API documentation is automatically provided by FastAPI:
+### Items
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/items` | List all menu items |
+| `GET` | `/items/{id}` | Retrieve one menu item |
+| `POST` | `/items` | Create a menu item |
+| `PUT` | `/items/{id}` | Update a menu item |
+| `DELETE` | `/items/{id}` | Delete a menu item |
+
+### Orders
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/orders` | Create an order and link its menu item IDs |
+| `GET` | `/orders/{id}` | Retrieve an order and all linked item IDs |
+| `PUT` | `/orders/{id}` | Update an order and replace its item relationships |
+| `DELETE` | `/orders/{id}` | Delete an order and its `item_list` relationships |
+
+The root route is available at `GET /` and provides a health-check response:
+
+```json
+{"message": "Dosa restaurant API is running"}
+```
+
+Interactive API documentation is generated automatically:
 
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - ReDoc: `http://127.0.0.1:8000/redoc`
 - OpenAPI JSON: `http://127.0.0.1:8000/openapi.json`
 
-> **Current status:** These endpoints are route scaffolds. They do not yet query the SQLite database. The next stage of development is to replace placeholder responses with database queries.
+## Visual Overview
+
+### Application Architecture
+
+![Dosa Restaurant API architecture](docs/architecture.svg)
+
+The client sends an HTTP request to FastAPI. Route handlers validate Pydantic request bodies, execute parameterized SQLite SQL, and return JSON. The `item_list` table connects orders to their menu items.
+
+### FastAPI Swagger Interface
+
+![Swagger interface overview](docs/swagger-overview.svg)
+
+To view the live interface in your browser:
+
+1. Start the server with `uvicorn main:app --reload`.
+2. Open `http://127.0.0.1:8000/docs`.
+3. Expand a route, select **Try it out**, enter the request body, and execute it.
+4. Review the response code and JSON response returned by the API.
+
+### Database Relationship Diagram
+
+```mermaid
+erDiagram
+    CUSTOMERS ||--o{ ORDERS : places
+    ORDERS ||--o{ ITEM_LIST : contains
+    ITEMS ||--o{ ITEM_LIST : appears_in
+
+    CUSTOMERS {
+        int id PK
+        char name
+        char phone
+    }
+
+    ORDERS {
+        int id PK
+        timestamp timestamp
+        int cust_id FK
+        text notes
+    }
+
+    ITEMS {
+        int id PK
+        char name
+        real price
+    }
+
+    ITEM_LIST {
+        int order_id FK
+        int item_id FK
+    }
+```
 
 ## Setup Instructions
 
@@ -304,105 +377,101 @@ GROUP BY items.name
 ORDER BY order_count DESC;
 ```
 
-## Running with a SQLite Database
+## Running with SQLite
 
-The FastAPI application is currently separate from the database script. To connect an endpoint to SQLite, application code would open a connection and execute parameterized SQL:
+`main.py` and `init_db.py` both use `db.sqlite`. The initialization script creates and seeds the schema, while the API opens the same database file for CRUD operations.
+
+Every database operation uses SQLite parameter binding rather than string interpolation:
 
 ```python
-import sqlite3
-
-
-def get_connection():
-    return sqlite3.connect("db.sqlite")
-
-
-@app.get("/customers")
-def get_customers():
-    connection = get_connection()
-    connection.row_factory = sqlite3.Row
-    cursor = connection.cursor()
-    cursor.execute("SELECT id, name, phone FROM customers")
-    customers = [dict(row) for row in cursor.fetchall()]
-    connection.close()
-    return customers
+cursor.execute(
+    "SELECT id, name, phone FROM customers WHERE id = ?;",
+    (customer_id,),
+)
 ```
 
-Database connections should be closed after each request, and SQL values should always use parameter binding rather than string interpolation.
+The API also closes each SQLite connection after the operation is complete.
 
-## Development Recommendations
+## Implementation Details
 
-For a complete production-quality final project, consider implementing:
+`main.py` opens `db.sqlite` for every database operation using `sqlite3.connect()`. It enables dictionary-like row access with `sqlite3.Row`, uses Pydantic models for customer, item, and order request bodies, and closes connections after operations.
 
-1. Real database-backed customer, item, and order endpoints.
-2. Pydantic request and response models.
-3. `POST`, `PUT`, and `DELETE` operations.
-4. Input validation and HTTP error handling.
-5. CORS configuration for a frontend application.
-6. Database constraints such as primary and foreign key improvements.
-7. Idempotent database initialization.
-8. A `requirements.txt` or `pyproject.toml` file.
-9. Automated API tests using `pytest` and FastAPI's `TestClient`.
-10. Environment-based configuration for database paths.
-11. Database migration or seeding tooling.
-12. Authentication and authorization.
+The order workflow also maintains referential relationships:
 
-## Suggested API Improvements
+1. `POST /orders` inserts a record in `orders`.
+2. Each supplied `item_id` is inserted into `item_list` with the new `order_id`.
+3. `GET /orders/{id}` joins the order record with its item relationship IDs.
+4. `PUT /orders/{id}` updates the order and replaces all old item relationships.
+5. `DELETE /orders/{id}` deletes relationship rows before deleting the order.
 
-A complete version of the API might support endpoints such as:
-
-```text
-GET    /customers
-GET    /customers/{customer_id}
-POST   /customers
-PUT    /customers/{customer_id}
-DELETE /customers/{customer_id}
-
-GET    /items
-GET    /items/{item_id}
-POST   /items
-PUT    /items/{item_id}
-DELETE /items/{item_id}
-
-GET    /orders
-GET    /orders/{order_id}
-POST   /orders
-PUT    /orders/{order_id}
-DELETE /orders/{order_id}
-GET    /orders/{order_id}/items
-```
+Parameterized SQL placeholders (`?`) are used to protect database values from SQL injection. Missing customer or item records return HTTP 404 responses.
 
 ## Testing
 
-Manual testing can be performed through:
+The API can be tested interactively in Swagger UI or from a terminal.
 
-- A browser for `GET /`.
-- Swagger UI at `/docs`.
-- ReDoc at `/redoc`.
-- `curl`, for example:
+### Basic requests
 
 ```bash
 curl http://127.0.0.1:8000/
 curl http://127.0.0.1:8000/customers
+curl http://127.0.0.1:8000/customers/1
+curl http://127.0.0.1:8000/items
 curl http://127.0.0.1:8000/items/1
 curl http://127.0.0.1:8000/orders/1
 ```
 
-When database-backed endpoints are added, tests should cover successful responses, invalid IDs, missing records, and malformed request bodies.
+### Create a customer
+
+```bash
+curl -X POST http://127.0.0.1:8000/customers \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test Customer","phone":"555-555-5555"}'
+```
+
+### Create an item
+
+```bash
+curl -X POST http://127.0.0.1:8000/items \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test Masala Dosa","price":12.95}'
+```
+
+### Create an order
+
+```bash
+curl -X POST http://127.0.0.1:8000/orders \
+  -H "Content-Type: application/json" \
+  -d '{"cust_id":1,"notes":"extra spicy","item_ids":[1,2]}'
+```
+
+Update and delete routes can also be exercised in Swagger UI or with `PUT` and `DELETE` requests. Test missing IDs to verify that the API returns a 404 JSON response.
 
 ## Known Limitations
 
-- The API endpoints currently return placeholder strings rather than live database data.
-- `init_db.py` creates duplicate order and relationship records if run repeatedly.
-- The script uses relative file paths, so it should be run from the project directory.
-- The SQLite database file is not automatically reset by the script.
+- `init_db.py` adds duplicate orders and relationship rows when run repeatedly against an existing populated database.
+- The initialization script should be run from the project directory because it uses relative file paths.
 - `item_list` has no primary key or unique constraint.
-- The `timestamp` values are Unix timestamps represented as integers.
+- Foreign-key enforcement is enabled only in `init_db.py`; application operations should validate referenced IDs explicitly.
 - The project does not yet include authentication or authorization.
-- The project does not yet include automated tests or dependency lock files.
+- The project does not yet include automated tests or a dependency lock file.
+- SQLite is suitable for development and small deployments, not highly concurrent production workloads.
+
+## Recommended Future Enhancements
+
+- Create a clean idempotent database initializer.
+- Validate customer and item foreign keys before creating or updating orders.
+- Add response Pydantic models and consistent error response schemas.
+- Add `GET /orders` to list every order.
+- Add transaction management and centralized database session handling.
+- Add automated tests with `pytest` and FastAPI's `TestClient`.
+- Add a `requirements.txt` or `pyproject.toml`.
+- Add pagination and filtering for large result sets.
+- Add authentication, authorization, logging, and CORS for a frontend.
 
 ## Database Reset
 
-If a clean local database is needed and the script is rerun from scratch:
+To rebuild a clean local database, stop the server and run:
 
 ```bash
 rm -f db.sqlite

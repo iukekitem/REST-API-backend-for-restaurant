@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <rect width="1200" height="700" fill="#f4f4f5"/>
+  <rect width="1200" height="72" fill="#89bf04"/>
+  <text x="55" y="47" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="white">Dosa Restaurant API</text>
+  <text x="1145" y="44" text-anchor="end" font-family="Arial, sans-serif" font-size="16" fill="#153500">OpenAPI 3.0 / Swagger UI</text>
+  <rect x="70" y="105" width="1060" height="70" rx="8" fill="#fff" stroke="#d4d4d8"/>
+  <rect x="70" y="105" width="145" height="70" rx="8" fill="#49cc90"/><text x="142" y="147" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="white">GET</text>
+  <text x="235" y="147" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#3f3f46">/</text><text x="1085" y="147" text-anchor="end" font-family="Arial, sans-serif" font-size="16" fill="#71717a">Health check</text>
+  <rect x="70" y="190" width="1060" height="70" rx="8" fill="#fff" stroke="#d4d4d8"/>
+  <rect x="70" y="190" width="145" height="70" rx="8" fill="#49cc90"/><text x="142" y="232" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="white">GET</text>
+  <text x="235" y="232" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#3f3f46">/customers</text><text x="1085" y="232" text-anchor="end" font-family="Arial, sans-serif" font-size="16" fill="#71717a">List customers</text>
+  <rect x="70" y="275" width="1060" height="70" rx="8" fill="#fff" stroke="#d4d4d8"/>
+  <rect x="70" y="275" width="145" height="70" rx="8" fill="#61affe"/><text x="142" y="317" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="white">POST</text>
+  <text x="235" y="317" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#3f3f46">/customers</text><text x="1085" y="317" text-anchor="end" font-family="Arial, sans-serif" font-size="16" fill="#71717a">Create customer</text>
+  <rect x="70" y="360" width="1060" height="70" rx="8" fill="#fff" stroke="#d4d4d8"/>
+  <rect x="70" y="360" width="145" height="70" rx="8" fill="#49cc90"/><text x="142" y="402" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="white">GET</text>
+  <text x="235" y="402" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#3f3f46">/items</text><text x="1085" y="402" text-anchor="end" font-family="Arial, sans-serif" font-size="16" fill="#71717a">List menu items</text>
+  <rect x="70" y="445" width="1060" height="70" rx="8" fill="#fff" stroke="#d4d4d8"/>
+  <rect x="70" y="445" width="145" height="70" rx="8" fill="#61affe"/><text x="142" y="487" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="white">POST</text>
+  <text x="235" y="487" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#3f3f46">/orders</text><text x="1085" y="487" text-anchor="end" font-family="Arial, sans-serif" font-size="16" fill="#71717a">Create order with item IDs</text>
+  <rect x="70" y="530" width="1060" height="70" rx="8" fill="#fff" stroke="#d4d4d8"/>
+  <rect x="70" y="530" width="145" height="70" rx="8" fill="#fca130"/><text x="142" y="572" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="white">PUT</text>
+  <text x="235" y="572" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#3f3f46">/orders/{id}</text><text x="1085" y="572" text-anchor="end" font-family="Arial, sans-serif" font-size="16" fill="#71717a">Update order</text>
+  <text x="600" y="655" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#71717a">Diagram of the interactive Swagger UI available at /docs</text>
+</svg>
