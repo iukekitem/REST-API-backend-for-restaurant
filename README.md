@@ -30,14 +30,13 @@ A junction table, `item_list`, represents the many-to-many relationship between 
 | File | Description |
 |---|---|
 | `main.py` | FastAPI application containing the API routes |
-| `create_db.py` | Creates SQLite tables and imports `example_orders.json` |
+| `init_db.py` | Creates and seeds the SQLite database from `example_orders.json` |
 | `example_orders.json` | Example restaurant order dataset |
-| `dosa.db` | Generated SQLite database after running `create_db.py` |
-| `db.sqlite` | Existing SQLite database file used by earlier project code |
+| `db.sqlite` | SQLite database used by the application and initialization script |
 | `venv/` | Python virtual environment directory |
 | `.venv/` | Alternative Python virtual environment directory |
 
-The virtual environment folders and local database files should not normally be committed to a Git repository. This README documents the project while preserving the existing repository structure.
+The virtual environment folders and local database files may be kept locally, but they should not be committed to a Git repository unless the database is intentionally part of the submitted project.
 
 ## Data Model
 
@@ -82,7 +81,7 @@ Stores the menu items available to customers.
 | `name` | CHAR(64) | Not null |
 | `price` | REAL | Not null |
 
-`create_db.py` searches by item name before inserting a menu item. As a result, items with the same name are reused even if they occur in many orders.
+`init_db.py` searches by item name before inserting a menu item. As a result, items with the same name are reused even if they occur in many orders.
 
 ### `orders`
 
@@ -207,10 +206,10 @@ pip install -r requirements.txt
 Run the database setup script from the project directory:
 
 ```bash
-python create_db.py
+python init_db.py
 ```
 
-This creates `dosa.db` and:
+This creates `db.sqlite` and:
 
 1. Creates the `customers`, `items`, `orders`, and `item_list` tables.
 2. Opens `example_orders.json`.
@@ -231,7 +230,7 @@ Open `http://127.0.0.1:8000` in a browser to verify the root endpoint.
 A database can be inspected using SQLite command-line tools or Python:
 
 ```bash
-sqlite3 dosa.db
+sqlite3 db.sqlite
 ```
 
 Useful SQLite commands:
@@ -250,7 +249,7 @@ The database can also be queried using Python:
 ```python
 import sqlite3
 
-connection = sqlite3.connect("dosa.db")
+connection = sqlite3.connect("db.sqlite")
 cursor = connection.cursor()
 
 cursor.execute("SELECT * FROM customers")
@@ -314,7 +313,7 @@ import sqlite3
 
 
 def get_connection():
-    return sqlite3.connect("dosa.db")
+    return sqlite3.connect("db.sqlite")
 
 
 @app.get("/customers")
@@ -393,7 +392,7 @@ When database-backed endpoints are added, tests should cover successful response
 ## Known Limitations
 
 - The API endpoints currently return placeholder strings rather than live database data.
-- `create_db.py` creates duplicate order and relationship records if run repeatedly.
+- `init_db.py` creates duplicate order and relationship records if run repeatedly.
 - The script uses relative file paths, so it should be run from the project directory.
 - The SQLite database file is not automatically reset by the script.
 - `item_list` has no primary key or unique constraint.
@@ -406,11 +405,11 @@ When database-backed endpoints are added, tests should cover successful response
 If a clean local database is needed and the script is rerun from scratch:
 
 ```bash
-rm -f dosa.db
-python create_db.py
+rm -f db.sqlite
+python init_db.py
 ```
 
-Be careful not to delete `dosa.db` if it contains data that should be preserved.
+Be careful not to delete `db.sqlite` if it contains data that should be preserved.
 
 ## Author
 
