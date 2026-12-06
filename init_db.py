@@ -1,34 +1,42 @@
-import sqlite3
 import json
+import sqlite3
 
-connection = sqlite3.connect("dosa.db")
+connection = sqlite3.connect("db.sqlite")
 cursor = connection.cursor()
+
+# Enable foreign keys
+cursor.execute("PRAGMA foreign_keys = ON;")
+
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS customers(
-	id INTEGER PRIMARY KEY,
-	name CHAR(64) NOT NULL,
-	phone CHAR(10) NOT NULL
+    id INTEGER PRIMARY KEY,
+    name CHAR(64) NOT NULL,
+    phone CHAR(10) NOT NULL
 );
 """)
+
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS items(
-	id INTEGER PRIMARY KEY,
-	name CHAR(64) NOT NULL,
-	price REAL NOT NULL
+    id INTEGER PRIMARY KEY,
+    name CHAR(64) NOT NULL,
+    price REAL NOT NULL
 );
 """)
+
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS orders(
-	id INTEGER PRIMARY KEY,
-	timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	cust_id INT NOT NULL,
-    notes TEXT
+    id INTEGER PRIMARY KEY,
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    cust_id INT NOT NULL,
+    notes TEXT,
+    FOREIGN KEY(cust_id) REFERENCES customers(id)
 );
 """)
+
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS item_list(
-    order_id NOT NULL,
-    item_id NOT NULL,
+    order_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     FOREIGN KEY(order_id) REFERENCES orders(id),
     FOREIGN KEY(item_id) REFERENCES items(id)
 );
@@ -43,37 +51,40 @@ for order in example_orders:
     notes = order['notes']
     timestamp = order['timestamp']
 
-    # make a customer if they don't exist
+    # Find or insert customer
     cursor.execute('SELECT id FROM customers WHERE name=? AND phone=?;', (name, phone))
-    cust_id = cursor.fetchone()
-    if cust_id == None:
+    cust_row = cursor.fetchone()
+    if cust_row is None:
         cursor.execute('INSERT INTO customers (name, phone) VALUES (?, ?);', (name, phone))
         cust_id = cursor.lastrowid
     else:
-        cust_id = cust_id[0]
+        cust_id = cust_row[0]
 
-    # make an order
-    cursor.execute('INSERT INTO orders (timestamp, cust_id, notes) VALUES (?, ?, ?);',
-                    (timestamp, cust_id, notes))
+    # Insert order
+    cursor.execute(
+        'INSERT INTO orders (timestamp, cust_id, notes) VALUES (?, ?, ?);',
+        (timestamp, cust_id, notes)
+    )
     order_id = cursor.lastrowid
 
-    # go through all items in the order
+    # Process items
     for item in order['items']:
         item_name = item['name']
         price = item['price']
 
-        # make an item if it doesn't exist
         cursor.execute('SELECT id FROM items WHERE name=?;', (item_name,))
-        item_id = cursor.fetchone()
-        if item_id == None:
+        item_row = cursor.fetchone()
+        if item_row is None:
             cursor.execute('INSERT INTO items (name, price) VALUES (?, ?);', (item_name, price))
             item_id = cursor.lastrowid
         else:
-            item_id = item_id[0]
+            item_id = item_row[0]
 
-        # store that item in the item_list for this order
-        cursor.execute('INSERT INTO item_list (order_id, item_id) VALUES (?, ?);',
-                       (order_id, item_id))
+        cursor.execute(
+            'INSERT INTO item_list (order_id, item_id) VALUES (?, ?);',
+            (order_id, item_id)
+        )
 
 connection.commit()
 connection.close()
+print("Database initialized successfully as db.sqlite!")
