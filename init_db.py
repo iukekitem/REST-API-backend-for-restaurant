@@ -60,12 +60,20 @@ for order in example_orders:
     else:
         cust_id = cust_row[0]
 
-    # Insert order
+    # Find or insert order
     cursor.execute(
-        'INSERT INTO orders (timestamp, cust_id, notes) VALUES (?, ?, ?);',
+        'SELECT id FROM orders WHERE timestamp=? AND cust_id=? AND notes=?;',
         (timestamp, cust_id, notes)
     )
-    order_id = cursor.lastrowid
+    order_row = cursor.fetchone()
+    if order_row is None:
+        cursor.execute(
+            'INSERT INTO orders (timestamp, cust_id, notes) VALUES (?, ?, ?);',
+            (timestamp, cust_id, notes)
+        )
+        order_id = cursor.lastrowid
+    else:
+        order_id = order_row[0]
 
     # Process items
     for item in order['items']:
@@ -80,10 +88,16 @@ for order in example_orders:
         else:
             item_id = item_row[0]
 
+        # Add the item relationship only once
         cursor.execute(
-            'INSERT INTO item_list (order_id, item_id) VALUES (?, ?);',
+            'SELECT 1 FROM item_list WHERE order_id=? AND item_id=?;',
             (order_id, item_id)
         )
+        if cursor.fetchone() is None:
+            cursor.execute(
+                'INSERT INTO item_list (order_id, item_id) VALUES (?, ?);',
+                (order_id, item_id)
+            )
 
 connection.commit()
 connection.close()

@@ -33,10 +33,10 @@ A junction table, `item_list`, represents the many-to-many relationship between 
 | `init_db.py` | Creates and seeds the SQLite database from `example_orders.json` |
 | `example_orders.json` | Example restaurant order dataset |
 | `db.sqlite` | SQLite database used by the application and initialization script |
-| `venv/` | Python virtual environment directory |
-| `.venv/` | Alternative Python virtual environment directory |
+| `requirements.txt` | Python packages required to run the API |
+| `.gitignore` | Excludes virtual environments and Python cache files |
 
-The virtual environment folders and local database files may be kept locally, but they should not be committed to a Git repository unless the database is intentionally part of the submitted project.
+Virtual environments and Python cache directories are excluded from Git using `.gitignore`.
 
 ## Data Model
 
@@ -160,6 +160,7 @@ Each JSON order is structured similarly to:
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/orders` | Create an order and link its menu item IDs |
+| `GET` | `/orders` | List all orders with their linked item IDs |
 | `GET` | `/orders/{id}` | Retrieve an order and all linked item IDs |
 | `PUT` | `/orders/{id}` | Update an order and replace its item relationships |
 | `DELETE` | `/orders/{id}` | Delete an order and its `item_list` relationships |
@@ -394,15 +395,16 @@ The API also closes each SQLite connection after the operation is complete.
 
 ## Implementation Details
 
-`main.py` opens `db.sqlite` for every database operation using `sqlite3.connect()`. It enables dictionary-like row access with `sqlite3.Row`, uses Pydantic models for customer, item, and order request bodies, and closes connections after operations.
+`main.py` opens `db.sqlite` for every database operation using `sqlite3.connect()`. It enables dictionary-like row access with `sqlite3.Row`, enables SQLite foreign-key enforcement, uses Pydantic models for customer, item, and order request bodies, and closes connections after operations.
 
 The order workflow also maintains referential relationships:
 
-1. `POST /orders` inserts a record in `orders`.
+1. `POST /orders` validates the customer and every item ID before inserting a record in `orders`.
 2. Each supplied `item_id` is inserted into `item_list` with the new `order_id`.
-3. `GET /orders/{id}` joins the order record with its item relationship IDs.
-4. `PUT /orders/{id}` updates the order and replaces all old item relationships.
-5. `DELETE /orders/{id}` deletes relationship rows before deleting the order.
+3. `GET /orders` lists every order with its linked item IDs.
+4. `GET /orders/{id}` joins the order record with its item relationship IDs.
+5. `PUT /orders/{id}` validates references, updates the order, and replaces all old item relationships.
+6. `DELETE /orders/{id}` deletes relationship rows before deleting the order.
 
 Parameterized SQL placeholders (`?`) are used to protect database values from SQL injection. Missing customer or item records return HTTP 404 responses.
 
@@ -418,6 +420,7 @@ curl http://127.0.0.1:8000/customers
 curl http://127.0.0.1:8000/customers/1
 curl http://127.0.0.1:8000/items
 curl http://127.0.0.1:8000/items/1
+curl http://127.0.0.1:8000/orders
 curl http://127.0.0.1:8000/orders/1
 ```
 
@@ -449,23 +452,17 @@ Update and delete routes can also be exercised in Swagger UI or with `PUT` and `
 
 ## Known Limitations
 
-- `init_db.py` adds duplicate orders and relationship rows when run repeatedly against an existing populated database.
 - The initialization script should be run from the project directory because it uses relative file paths.
-- `item_list` has no primary key or unique constraint.
-- Foreign-key enforcement is enabled only in `init_db.py`; application operations should validate referenced IDs explicitly.
+- `item_list` has no primary key or unique constraint; duplicate relationship checks are handled in application and initialization code.
 - The project does not yet include authentication or authorization.
-- The project does not yet include automated tests or a dependency lock file.
+- The project does not yet include an automated test suite.
 - SQLite is suitable for development and small deployments, not highly concurrent production workloads.
 
 ## Recommended Future Enhancements
 
-- Create a clean idempotent database initializer.
-- Validate customer and item foreign keys before creating or updating orders.
-- Add response Pydantic models and consistent error response schemas.
-- Add `GET /orders` to list every order.
 - Add transaction management and centralized database session handling.
 - Add automated tests with `pytest` and FastAPI's `TestClient`.
-- Add a `requirements.txt` or `pyproject.toml`.
+- Add response Pydantic models and consistent error response schemas.
 - Add pagination and filtering for large result sets.
 - Add authentication, authorization, logging, and CORS for a frontend.
 
@@ -485,7 +482,3 @@ Be careful not to delete `db.sqlite` if it contains data that should be preserve
 **Joao Victor**  
 IS601 — Web Systems Development  
 New Jersey Institute of Technology
-
-## License
-
-A license is not currently specified for this repository. A student project should use an appropriate license, or explicitly document if the project is not intended for reuse.
